@@ -1,11 +1,13 @@
 # Remote Claude Code on the PC — phase 1.
 #
 # Runs `claude remote-control` as a dedicated, unprivileged `claude` user
-# (lingering systemd user services, so no login is needed), and suspends the
-# PC to S3 once Claude, SSH and the desk have all been idle for a while.
+# (lingering systemd user services, so no login is needed), and powers the
+# PC off once Claude, SSH and the desk have all been idle for a while.
+# (Not S3: the legacy 580 NVIDIA driver deadlocks this GTX 1070 Ti in
+# nvidia-sleep.sh on suspend; disabling nvidia-drm fbdev didn't help.)
 # Waking is done from Home Assistant via Wake-on-LAN (enabled on enp5s0 in
-# pc-extras.nix). Prompts reach the PC only through Anthropic's servers; the
-# PC dials out, nothing listens on the tailnet for them. SSH over Tailscale is
+# pc-extras.nix; needs ErP disabled in the BIOS). Prompts reach the PC only
+# through Anthropic's servers; the PC dials out, nothing listens on the tailnet for them. SSH over Tailscale is
 # the maintenance path.
 #
 # One-time manual steps after the first `nixos-rebuild switch` (as claude,
@@ -32,7 +34,7 @@
 
 let
   # ── Knobs ────────────────────────────────────────────────────────────────
-  idleMinutes = 20;
+  idleMinutes = 60;
 
   # Repos under ~claude/code that get their own `--spawn worktree` server, e.g.
   # [ "grocery" "sequencer" ]. Each needs the one-time trust step above.
@@ -182,7 +184,8 @@ in
   });
 
   # ── Idle clock ───────────────────────────────────────────────────────────
-  # $activityDir/last     mtime = last Claude activity, boot or resume
+  # $activityDir/last     mtime = last Claude activity or boot (tmpfs, so
+  #                        tmpfiles recreates it on every boot)
   # $activityDir/desk-away exists while peter's Hyprland session is idle
   systemd.tmpfiles.rules = [
     "d /home/claude/code 0750 claude users -"
@@ -190,12 +193,10 @@ in
     "f ${activityDir}/last 0664 claude claude-activity -"
   ];
 
-  # Every wake gets a full idle period of grace, so there is time to open the
+  # Every boot gets a full idle period of grace, so there is time to open the
   # app after tapping "Wake PC" in Home Assistant.
-  powerManagement.resumeCommands = touchActivity;
-
-  systemd.services.claude-idle-suspend = {
-    description = "Suspend when Claude, SSH and the desk are all idle";
+  systemd.services.claude-idle-poweroff = {
+    description = "Power off when Claude, SSH and the desk are all idle";
     path = with pkgs; [
       coreutils
       systemd
@@ -218,21 +219,21 @@ in
         # A logged-out session lingering on a leftover process doesn't count.
         [ "$state" = closing ] && continue
         if [ "$remote" = yes ]; then
-          echo "SSH session $s open, not suspending"
+          echo "SSH session $s open, not powering off"
           exit 0
         fi
         if [ ! -e ${activityDir}/desk-away ]; then
-          echo "Local session $s active, not suspending"
+          echo "Local session $s active, not powering off"
           exit 0
         fi
       done
 
-      echo "Idle for $(( idle / 60 )) min, suspending"
-      systemctl suspend
+      echo "Idle for $(( idle / 60 )) min, powering off"
+      systemctl poweroff
     '';
   };
 
-  systemd.timers.claude-idle-suspend = {
+  systemd.timers.claude-idle-poweroff = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnBootSec = "10min";
@@ -243,7 +244,7 @@ in
   # ── Desk marker (peter's Hyprland session) ───────────────────────────────
   # The hypridle listener that writes desk-away lives in pc-extras.nix, next
   # to the mkForce'd lock listener. hypridle never suspends on this machine;
-  # suspending is left to the timer above so it can't cut off a Claude task.
+  # powering off is left to the timer above so it can't cut off a Claude task.
   # A marker left over from a previous session must not count as "away".
   home-manager.users.peter.wayland.windowManager.hyprland.settings.exec-once = [
     "rm -f ${activityDir}/desk-away"

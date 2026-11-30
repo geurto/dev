@@ -63,10 +63,11 @@
         timeout = 600;
         on-timeout = "hyprlock";
       }
-      # Tells claude-idle-suspend (claude-remote.nix) that peter is away, so
-      # the desk no longer blocks suspend. hypridle itself never suspends here.
+      # Tells claude-idle-poweroff (claude-remote.nix) that peter is away, so
+      # the desk no longer blocks the power-off. An hour, because unlike
+      # suspend a power-off loses unsaved work. hypridle never suspends here.
       {
-        timeout = 900;
+        timeout = 3600;
         on-timeout = "touch /run/claude-activity/desk-away";
         on-resume = "rm -f /run/claude-activity/desk-away";
       }
