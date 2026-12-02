@@ -46,6 +46,15 @@ let
   # turn would silently end. Verify against the Pro plan before relying on it.
   defaultModel = "sonnet";
 
+  # Boots in this window (HHMM, local time) are the Home Assistant wake for the
+  # claude-kanban night pass (WoL at 01:58, run at 02:00). Remote Control then
+  # starts without its pre-created session, so a night boot nobody uses
+  # doesn't leave an empty session in the app. Start one from the app instead.
+  nightBoot = {
+    from = "0145";
+    to = "0215";
+  };
+
   # Same pin as the system-wide claude-code in configuration.nix.
   pkgs-unstable = import inputs.nixpkgs-unstable {
     system = pkgs.system;
@@ -91,6 +100,30 @@ let
     }
   );
 
+  # claude-rc-start NAME SPAWN
+  # The pre-created session is named "NAME <date>", so each day's is distinct.
+  # Uses the boot time rather than the start time, so a Restart= later in a
+  # night boot doesn't pre-create one either.
+  rcStart = pkgs.writeShellScript "claude-rc-start" ''
+    set -eu
+    name=$1 spawn=$2
+    booted=$(( $(date +%s) - $(cut -d. -f1 /proc/uptime) ))
+    hm=$(date -d "@$booted" +%H%M)
+    extra=()
+    if (( 10#$hm >= 10#${nightBoot.from} && 10#$hm < 10#${nightBoot.to} )); then
+      echo "Booted at $hm (night-pass wake): not pre-creating a session"
+      extra+=(--no-create-session-in-dir)
+    fi
+    exec ${claude-code}/bin/claude remote-control \
+      --name "$name $(date +%F)" \
+      --spawn "$spawn" \
+      --capacity 2 \
+      --permission-mode acceptEdits \
+      --settings ${rcSettings} \
+      "''${extra[@]}"
+  '';
+  # --capacity 2: Pro plan, two parallel sessions at most.
+
   rcService =
     {
       dir,
@@ -124,14 +157,7 @@ let
       };
       serviceConfig = {
         WorkingDirectory = dir;
-        ExecStart = lib.concatStringsSep " " [
-          "${claude-code}/bin/claude remote-control"
-          "--name ${name}"
-          "--spawn ${spawn}"
-          "--capacity 2" # Pro plan: two parallel sessions at most
-          "--permission-mode acceptEdits"
-          "--settings ${rcSettings}"
-        ];
+        ExecStart = "${rcStart} ${name} ${spawn}";
         Restart = "always";
         RestartSec = 30;
       };
