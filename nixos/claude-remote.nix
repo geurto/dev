@@ -209,6 +209,16 @@ in
     wantedBy = [ "default.target" ];
   });
 
+  # ── Kanban worker ────────────────────────────────────────────────────────
+  # Runs `code` cards from the board on serv in a sandbox, see the
+  # claude-kanban repo. The hub has Home Assistant wake this PC for them.
+  # One-time setup, as claude: ~/.config/kanban/worker.env (README there).
+  services.claude-kanban.worker = {
+    enable = true;
+    claude = claude-code;
+    activityFile = "${activityDir}/last";
+  };
+
   # ── Idle clock ───────────────────────────────────────────────────────────
   # $activityDir/last     mtime = last Claude activity or boot (tmpfs, so
   #                        tmpfiles recreates it on every boot)
