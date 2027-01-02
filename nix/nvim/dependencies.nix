@@ -56,12 +56,12 @@ let
     luaPackages.luacheck
     markdownlint-cli2
     lua-language-server
-    nixfmt-rfc-style
+    nixfmt
     nodejs
-    nodePackages.svelte-language-server
-    nodePackages.typescript-language-server
-    nodePackages.vscode-langservers-extracted
-    nodePackages.typescript
+    svelte-language-server
+    typescript-language-server
+    vscode-langservers-extracted
+    typescript
     opensslEnv
     openssh
     oxlint
@@ -84,7 +84,7 @@ let
     wget
     xclip
     xdotool
-    xorg.xhost
+    xhost
     xsel
     yamllint
     zsh

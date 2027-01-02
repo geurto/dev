@@ -44,7 +44,8 @@ local overseer = require("overseer")
 --- Find the repo root (first parent with .git or a top-level CMakeLists.txt).
 ---@return string|nil
 local function find_root()
-	return require("lspconfig.util").root_pattern(".git", "CMakeLists.txt")(vim.fn.expand("%:p:h"))
+	local dir = vim.fn.expand("%:p:h")
+	return vim.fs.root(dir, ".git") or vim.fs.root(dir, "CMakeLists.txt")
 end
 
 --- Discover all CMakeLists.txt files under `root` (non-recursive into build dirs).

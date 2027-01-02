@@ -116,7 +116,12 @@ py.buildPythonPackage rec {
   version = "unstable-2024";
   pyproject = true;
   build-system = [ py.setuptools ];
-  makeWrapperArgs = [ "--prefix GI_TYPELIB_PATH : ${pkgs.networkmanager}/lib/girepository-1.0" ];
+  makeWrapperArgs = [
+    "--prefix"
+    "GI_TYPELIB_PATH"
+    ":"
+    "${pkgs.networkmanager}/lib/girepository-1.0"
+  ];
 
   src = fetchFromGitHub {
     owner = "ProtonVPN";

@@ -11,7 +11,7 @@ let
   # allowUnfree — the main nixpkgs.config.allowUnfree below doesn't apply to
   # this independently-instantiated legacyPackages.
   pkgs-unstable = import inputs.nixpkgs-unstable {
-    system = pkgs.system;
+    system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
   };
 in
@@ -23,7 +23,6 @@ in
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.efi.canTouchEfiVariables = true;
-  boot.initrd.systemd.enable = true;
   boot.initrd.systemd.network.wait-online.enable = false;
 
   boot.kernelParams = [
@@ -235,7 +234,7 @@ in
 
     # AI agents
     pkgs-unstable.claude-code
-    antigravity
+    antigravity-ide
 
     # Proton tools
     (pkgs.callPackage ./pkgs/protonvpn-cli/default.nix {

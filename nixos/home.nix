@@ -133,7 +133,7 @@ in
       signByDefault = true;
     };
 
-    extraConfig = {
+    settings = {
       gpg.format = "ssh";
     };
   };
@@ -153,9 +153,9 @@ in
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    matchBlocks."github.com" = {
-      identityFile = "~/.ssh/id_ed25519";
-      identitiesOnly = true;
+    settings."github.com" = {
+      IdentityFile = "~/.ssh/id_ed25519";
+      IdentitiesOnly = true;
     };
     settings."*" = {
       AddKeysToAgent = "yes";
@@ -175,6 +175,7 @@ in
 
   # ── Cursor ────────────────────────────────────────────────────────────────
   home.pointerCursor = {
+    enable = true;
     gtk.enable = true;
     package = pkgs.adwaita-icon-theme;
     name = "Adwaita";
@@ -216,7 +217,7 @@ in
     enable = true;
     settings = {
       general = {
-        after_sleep_cmd = "hyprctl dispatch dpms on";
+        after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         ignore_dbus_inhibit = false;
         lock_cmd = "hyprlock";
       };
@@ -227,7 +228,7 @@ in
         }
         {
           timeout = 900;
-          on-timeout = "suspend";
+          on-timeout = "systemctl suspend";
         }
       ];
     };

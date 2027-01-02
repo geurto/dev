@@ -57,7 +57,7 @@ let
 
   # Same pin as the system-wide claude-code in configuration.nix.
   pkgs-unstable = import inputs.nixpkgs-unstable {
-    system = pkgs.system;
+    system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
   };
   claude-code = pkgs-unstable.claude-code;
@@ -282,7 +282,12 @@ in
   # to the mkForce'd lock listener. hypridle never suspends on this machine;
   # powering off is left to the timer above so it can't cut off a Claude task.
   # A marker left over from a previous session must not count as "away".
-  home-manager.users.peter.wayland.windowManager.hyprland.settings.exec-once = [
-    "rm -f ${activityDir}/desk-away"
+  home-manager.users.peter.wayland.windowManager.hyprland.settings.on = [
+    {
+      _args = [
+        "hyprland.start"
+        (lib.generators.mkLuaInline ''function() hl.exec_cmd("rm -f ${activityDir}/desk-away") end'')
+      ];
+    }
   ];
 }
